@@ -1,8 +1,17 @@
+"""Zone map, graph edges, distance matrix computation, and shared system constants."""
+
 import networkx as nx
 import numpy as np
 import pandas as pd
 
 global Locations, Edges
+
+# System-wide constants
+TOUR_START_MIN = 540       # 09:00 in minutes from midnight
+TOUR_DURATION_MIN = 150    # 2.5-hour tour window
+FERRY_SPEED_KNOTS = 0.463
+FERRY_CAPACITY = 14
+COORD_SCALE = 30           # pixel-to-nautical-mile scale: avg ratio of map px to Edges distances
 
 Color = {'1': 'b', '2': 'c', '3': 'k', '4': 'm', '5': 'r'}
 
@@ -27,6 +36,11 @@ Edges = [('Port West', 'East Jurong', 3.6), ('East Jurong', 'West Jurong', 4.4),
 
 MapGraph = nx.Graph()
 MapGraph.add_weighted_edges_from(Edges)
+
+# Inter-zone shortest-path distances are static (the map never changes), so compute
+# the full all-pairs table once at import and reuse it instead of running a fresh
+# Dijkstra per (i,j) on every solve.
+_STATIC_DIST = dict(nx.all_pairs_dijkstra_path_length(MapGraph))
 
 def reset_edges():
     Edges = [('Port West', 'East Jurong', 3.6), ('East Jurong', 'West Jurong', 4.4), ('West Jurong', 'Z30', 7),
@@ -61,25 +75,27 @@ def reset_edges():
     return Edges
 
 # Compute distance matrix
-def computeDistMatrix(df, map):
+def computeDistMatrix(df, map=None):
+    # map kept for backward compatibility; distances come from the cached static table
     numOfCustomers = df.shape[0]
     distMatrix = np.zeros((numOfCustomers+2, numOfCustomers+2))
+    zones = list(df['Zone'])
+    depot = zones[0]
 
     for i in range(numOfCustomers+2):
         for j in range(numOfCustomers+2):
             if i<numOfCustomers and j < numOfCustomers:
-                distMatrix[i][j] = nx.dijkstra_path_length(map, df['Zone'][i], df['Zone'][j]) # Interzonal distance
+                distMatrix[i][j] = _STATIC_DIST[zones[i]][zones[j]] # Interzonal distance
             elif i<numOfCustomers and j>=numOfCustomers:
-                distMatrix[i][j] = nx.dijkstra_path_length(map, df['Zone'][i], df['Zone'][0]) # From zone to pier
+                distMatrix[i][j] = _STATIC_DIST[zones[i]][depot] # From zone to pier
             elif j<numOfCustomers and i >=numOfCustomers:
-                distMatrix[i][j] = nx.dijkstra_path_length(map, df['Zone'][0], df['Zone'][j]) # From pier to zone
+                distMatrix[i][j] = _STATIC_DIST[depot][zones[j]] # From pier to zone
     return distMatrix
 
 def computeDistMatrix2(df, launchlocation):
     global Locations, Edges
-    
-    if "launchlocation{}".format(launchlocation[3]) in Locations:
-        Edges = reset_edges()
+
+    Edges = reset_edges()  # always start from base edges so launch-location edges don't accumulate
     numOfCustomers = df.shape[0]
     distMatrix = np.zeros((numOfCustomers+2, numOfCustomers+2))
     Locations["launchlocation{}".format(launchlocation[3])]=launchlocation[0][1]
@@ -88,22 +104,27 @@ def computeDistMatrix2(df, launchlocation):
     for edge in launchlocation[1]:
         # Divided by 30 (arbitary number obtained by finding the average scale from map to what the previous writer used) to estimate edge length in Edges. Obtained from averaging dist and edge_tuple distances
         dist = np.sqrt(np.square(Locations["launchlocation{}".format(
-            launchlocation[3])][0]-Locations[edge][0])+np.square(Locations["launchlocation{}".format(launchlocation[3])][1]-Locations[edge][1]))/30
+            launchlocation[3])][0]-Locations[edge][0])+np.square(Locations["launchlocation{}".format(launchlocation[3])][1]-Locations[edge][1]))/COORD_SCALE
         Edges.append(('launchlocation{}'.format(
             launchlocation[3]), edge, dist))
 
-    # Recreate graph
+    # Recreate graph (augmented with the dynamic launch-location node)
     MapGraph = nx.Graph()
     MapGraph.add_weighted_edges_from(Edges)
+
+    # One all-pairs pass on the augmented graph instead of N^2 single-pair Dijkstras
+    aug = dict(nx.all_pairs_dijkstra_path_length(MapGraph))
+    zones = list(df['Zone'])
+    depot = zones[0]
 
     for i in range(numOfCustomers+2):
         for j in range(numOfCustomers+2):
             if i<numOfCustomers and j < numOfCustomers:
-                distMatrix[i][j] = nx.dijkstra_path_length(MapGraph, df['Zone'][i], df['Zone'][j]) # Interzonal distance
+                distMatrix[i][j] = aug[zones[i]][zones[j]] # Interzonal distance
             elif i<numOfCustomers and j>=numOfCustomers:
-                distMatrix[i][j] = nx.dijkstra_path_length(MapGraph, df['Zone'][i], df['Zone'][0]) # From zone to pier
+                distMatrix[i][j] = aug[zones[i]][depot] # From zone to pier
             elif j<numOfCustomers and i >=numOfCustomers:
-                distMatrix[i][j] = nx.dijkstra_path_length(MapGraph, df['Zone'][0], df['Zone'][j]) # From pier to zone
+                distMatrix[i][j] = aug[depot][zones[j]] # From pier to zone
     return distMatrix
 
 # Print all zone locations on map

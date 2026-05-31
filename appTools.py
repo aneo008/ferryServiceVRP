@@ -1,3 +1,5 @@
+"""Booking management. Handles add/cancel booking requests and reruns the ILP solver for affected tours."""
+
 import os
 import shutil
 import matplotlib.pyplot as plt
@@ -6,8 +8,8 @@ import time
 from datetime import datetime
 
 from schedule import schedule, route2Timetable
-from dynamic import dynamic,reader,convert_to_list
-from utils import Locations
+from dynamic import dynamic, reader, convert_to_list
+from utils import Locations, TOUR_START_MIN, TOUR_DURATION_MIN, FERRY_CAPACITY
 from lpModel import calculateRoute
 from lpTools import drawSolution2
 
@@ -27,7 +29,7 @@ def time_convert(t):
 
 def find_tour_launch(zone, launch_route, tw):
     for tour in range(4):
-        if tw <= 540+(tour+1)*150:
+        if tw <= TOUR_START_MIN + (tour+1)*TOUR_DURATION_MIN:
             break
     try:
         for launch in range(len(launch_route[tour])):
@@ -36,12 +38,10 @@ def find_tour_launch(zone, launch_route, tw):
                     return tour, launch
                 else:
                     continue
-    except:
+    except (KeyError, IndexError, TypeError):
         return tour, None
     return None, None
 
-def check_time():
-    return
 def delete_Q():
     logs_path = os.path.join(dirName, 'outputs/logs')
     mainQ_path = os.path.join(logs_path, 'mainQ.csv')
@@ -64,20 +64,9 @@ def delete_Q():
             os.remove(rawtt_path)
 
     # Reset maps
-    anchorage_map = os.path.join(
-        dirName, "Port_Of_Singapore_Anchorages_Chartlet.png")
+    anchorage_map = os.path.join(dirName, "Port_Of_Singapore_Anchorages_Chartlet.png")
     for i in range(4):
-        map_path = os.path.join(
-            img_path, 'order_Tour{}'.format(i+1) + '_schedule.png')
-        shutil.copy(anchorage_map, map_path)
-
-     # Reset maps
-    anchorage_map = os.path.join(
-        dirName, "Port_Of_Singapore_Anchorages_Chartlet.png")
-    for i in range(4):
-        map_path = os.path.join(
-            img_path, 'order_Tour{}'.format(i+1) + '_schedule.png')
-        
+        map_path = os.path.join(img_path, 'order_Tour{}'.format(i+1) + '_schedule.png')
         shutil.copy(anchorage_map, map_path)
 
 def deleteBooking(id,t_now,cur_tour):
@@ -116,7 +105,7 @@ def deleteBooking(id,t_now,cur_tour):
     # If deleted request is from upcoming tour
     if tour > cur_tour:
         # Pre-optimisation step. If there is only 1 booking, that is the one to be deleted, delete raw_Timetable
-        tour_in_og = ogQ[ogQ.Start_TW >= 540 + 150*tour]
+        tour_in_og = ogQ[ogQ.Start_TW >= TOUR_START_MIN + TOUR_DURATION_MIN*tour]
         if len(tour_in_og) == 0:
             rawtt_path = os.path.join(os.path.join(dirName, 'outputs/logs/raw_Timetable_{}.csv'.format(tour)))
             os.remove(rawtt_path)
@@ -132,24 +121,24 @@ def deleteBooking(id,t_now,cur_tour):
     elif (launch_location[tour][launch][1] == Locations["Port West"]) or (launch_location[tour][launch][1] == Locations["Port MSP"]):
         # Get route for launches that have not left
         not_left = []
-        for l in range(fleetsize):
-            if (launch_location[tour][l][1] == Locations["Port West"]) or (launch_location[tour][l][1] == Locations["Port MSP"]) or (len(launch_route[tour][l]) == 2):
-                not_left.append(l)
-        mainQ_tour = mainQ.loc[(mainQ['Start_TW'] <= 540+tour*150) & (
-            mainQ['End_TW' >= 540+(tour+1)*150]) & (mainQ.Zone.isin(launch_route[tour][l]))]
+        for launch_idx in range(fleetsize):
+            if (launch_location[tour][launch_idx][1] == Locations["Port West"]) or (launch_location[tour][launch_idx][1] == Locations["Port MSP"]) or (len(launch_route[tour][launch_idx]) == 2):
+                not_left.append(launch_idx)
+        mainQ_tour = mainQ.loc[(mainQ['Start_TW'] <= TOUR_START_MIN+tour*TOUR_DURATION_MIN) & (
+            mainQ['End_TW'] >= TOUR_START_MIN+(tour+1)*TOUR_DURATION_MIN) & (mainQ.Zone.isin(launch_route[tour][launch_idx]))]
 
         # Solve for launches that have not left in current tour
         _, solutionSet, _, _, _, _, _, _ = calculateRoute(
             len(mainQ_tour)-1, len(not_left), mainQ_tour, None, False)
-        r2t = route2Timetable(mainQ_tour, len(not_left), solutionSet, None)
+        timetable_rows = route2Timetable(mainQ_tour, len(not_left), solutionSet, None)
 
         # Replace timetable for routes that have not left
-        for l2 in not_left:
+        for launch_idx in not_left:
             for j in range(len(raw_Timetable)):
                 try:
-                    raw_Timetable.iloc[l2, j] = r2t[0][j]
-                except:
-                    raw_Timetable.iloc[l2, j] = ''
+                    raw_Timetable.iloc[launch_idx, j] = timetable_rows[0][j]
+                except (IndexError, KeyError):
+                    raw_Timetable.iloc[launch_idx, j] = ''
 
         raw_Timetable.to_csv(os.path.join(
             dirName, 'outputs/logs/raw_Timetable_{}.csv'.format(tour)), encoding='latin1', index=False)
@@ -165,7 +154,7 @@ def deleteBooking(id,t_now,cur_tour):
         
         # Departure Point launch location
         df = pd.DataFrame(
-            [[0, 0, 'launchlocation{}'.format(launch), 0, t_now, t_now+150]], columns=mainQ.columns)
+            [[0, 0, 'launchlocation{}'.format(launch), 0, t_now, t_now+TOUR_DURATION_MIN]], columns=mainQ.columns)
         edge = []
         count = 0
         for r in launch_route[tour][launch]:
@@ -173,13 +162,13 @@ def deleteBooking(id,t_now,cur_tour):
                 r_port = r
             else:
                 if launch_etd[tour][launch][count] > t_now:
-                    df = pd.concat([df, ogQ[(ogQ.Zone == r) & (ogQ.Start_TW >= 540+150*(tour)) & (ogQ.End_TW <= 540+150*(tour+1))]])
+                    df = pd.concat([df, ogQ[(ogQ.Zone == r) & (ogQ.Start_TW >= TOUR_START_MIN+TOUR_DURATION_MIN*(tour)) & (ogQ.End_TW <= TOUR_START_MIN+TOUR_DURATION_MIN*(tour+1))]])
                     edge.append(r)
             count+=1
 
         edge.append(r_port)
         r_port_df = pd.DataFrame(
-            [['return', 0, r_port, 0, t_now, t_now+150]], columns=mainQ.columns)
+            [['return', 0, r_port, 0, t_now, t_now+TOUR_DURATION_MIN]], columns=mainQ.columns)
         df = pd.concat([df, r_port_df])
         df = df.reset_index(drop=True)
 
@@ -194,12 +183,12 @@ def deleteBooking(id,t_now,cur_tour):
         if solutionSet == None:
             return 500
         else:
-            r2t = route2Timetable(df, 1, solutionSet, launchlocation)
+            timetable_rows = route2Timetable(df, 1, solutionSet, launchlocation)
 
         # Replace with new timetable
         for j in range(len(raw_Timetable[0].iloc[0])):
-            if j < len(r2t[0]):
-                raw_Timetable[0].iloc[launch, j] = r2t[0][j]
+            if j < len(timetable_rows[0]):
+                raw_Timetable[0].iloc[launch, j] = timetable_rows[0][j]
             else:
                 raw_Timetable[0].iloc[launch, j] = ''
 
@@ -221,7 +210,8 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
     _, launch_location, launch_etd, launch_route = dynamic(
         'mainQ', fleetsize, t_now)
     
-    # Add booking to ogQ - tracks all bookings served and to be served
+    # ogQ: master log of all bookings served and pending (derived from order.csv on first run)
+    # ogQ2: ogQ with the new booking appended; used to test feasibility before committing
     if os.path.exists(os.path.join(dirName, 'datasets/ogQ.csv')):
         ogQ = pd.read_csv(os.path.join(dirName, 'datasets/ogQ.csv'),
                           encoding='utf-8', on_bad_lines='warn')
@@ -232,7 +222,7 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
     # Create booking data
     newbooking_id = int(ogQ.iloc[-1, 0][11:13]) + 1
     newbooking_df = pd.DataFrame([[datetime.today().strftime('%Y-%m-%d')+'-'+str(newbooking_id),
-                                 request_type, zone, passengers, 540+timewindow*150, 540+(timewindow+1)*150]], columns=ogQ.columns)
+                                 request_type, zone, passengers, TOUR_START_MIN+timewindow*TOUR_DURATION_MIN, TOUR_START_MIN+(timewindow+1)*TOUR_DURATION_MIN]], columns=ogQ.columns)
 
     ogQ2 = pd.concat([ogQ, newbooking_df])
     ogQ2.to_csv(os.path.join(dirName, 'datasets/ogQ2.csv'),
@@ -243,9 +233,7 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
     if timewindow > cur_tour:
         try:
             schedule('ogQ2', fleetsize, timewindow)
-        
-        except:
-            # if no results
+        except Exception:
             return False
         
     # 2. Else try current tour but launch that have not left, add to mainQ for tour and reoptimise. Calculate total objective value and increase (ie cost)
@@ -253,12 +241,12 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
         # Get route for launches that have not left
         not_left = []
         left = []
-        options = {}  # {case no.: [r2t, change_in_objFn]}
-        for l in range(fleetsize):
-            if (launch_location[timewindow][l][1] == Locations["Port West"]) or (launch_location[timewindow][l][1] == Locations["Port MSP"]) or (launch_location[timewindow][l][0] == "Returned"):
-                not_left.append(l)
+        options = {}  # {case no.: [timetable_rows, change_in_objFn, launch_idx]}
+        for launch_idx in range(fleetsize):
+            if (launch_location[timewindow][launch_idx][1] == Locations["Port West"]) or (launch_location[timewindow][launch_idx][1] == Locations["Port MSP"]) or (launch_location[timewindow][launch_idx][0] == "Returned"):
+                not_left.append(launch_idx)
             else:
-                left.append(l)
+                left.append(launch_idx)
         
         if not_left != []:
             case = 1
@@ -270,37 +258,36 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
             launchlocation[2] = t_now
             launchlocation[3] = cur_tour
             # Create df for zones served by launches that have not left; excluding new booking ogQ, ogQ2 including
-            for l in not_left:
-                ogQ_tour = ogQ.loc[(ogQ['Start_TW'] <= 540+timewindow*150) & (ogQ['End_TW'] >= 540+(
-                    timewindow+1)*150) & (ogQ.Zone.isin(launch_route[timewindow][l]))]
+            for launch_idx in not_left:
+                ogQ_tour = ogQ.loc[(ogQ['Start_TW'] <= TOUR_START_MIN+timewindow*TOUR_DURATION_MIN) & (ogQ['End_TW'] >= TOUR_START_MIN+(
+                    timewindow+1)*TOUR_DURATION_MIN) & (ogQ.Zone.isin(launch_route[timewindow][launch_idx]))]
                 if ogQ_tour.empty:
                     # Index [1:3] refers to the zone number
                     if int(zone[1:3]) <= 16:
                         ogQ_tour = pd.DataFrame(
-                            [[0, 0, 'Port MSP', 0, 540+timewindow*150, 540+(timewindow+1)*150]], columns=mainQ.columns)
+                            [[0, 0, 'Port MSP', 0, TOUR_START_MIN+timewindow*TOUR_DURATION_MIN, TOUR_START_MIN+(timewindow+1)*TOUR_DURATION_MIN]], columns=mainQ.columns)
                         ogQ_tour['Port'] = 'MSP'
                     else:
                         ogQ_tour = pd.DataFrame(
-                            [[0, 0, 'Port West', 0, 540+timewindow*150, 540+(timewindow+1)*150]], columns=mainQ.columns)
+                            [[0, 0, 'Port West', 0, TOUR_START_MIN+timewindow*TOUR_DURATION_MIN, TOUR_START_MIN+(timewindow+1)*TOUR_DURATION_MIN]], columns=mainQ.columns)
                         ogQ_tour['Port'] = 'West'
                 ogQ2_tour = pd.concat([ogQ_tour, newbooking_df])
                 ogQ2_tour = ogQ2_tour.reset_index(drop=True)
 
-                launchlocation[0].append(launch_route[cur_tour][l][-1]) # port
+                launchlocation[0].append(launch_route[cur_tour][launch_idx][-1])  # port
 
             # Solve for launches that have not left in current tour
             _, solutionSet, _, objFn2, _, _, _, _ = calculateRoute(
                 len(ogQ2_tour)-1, len(not_left), ogQ2_tour, None, False)
-            
+
             if objFn2 != None:
-                r2t = route2Timetable(ogQ2_tour, len(not_left), solutionSet, launchlocation)
-                
+                timetable_rows = route2Timetable(ogQ2_tour, len(not_left), solutionSet, launchlocation)
+
                 # Test if time has been exceeded eg book 1 min before time window ends
-                if r2t == False:
+                if timetable_rows == False:
                     options[case].extend((None, None, None))
-                    pass
                 else:
-                    options[case].append(r2t)
+                    options[case].append(timetable_rows)
 
                     # Calculate change in objFn by calculating objFn of original without new booking
                     _, _, _, objFn, _, _, _, _ = calculateRoute(
@@ -308,7 +295,7 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
                     if objFn == None:
                         objFn = 0
                     options[case].append(objFn2-objFn)
-                    options[case].append(l)
+                    options[case].append(launch_idx)
 
             else:
                 options[case].extend((None, None, None))
@@ -323,24 +310,23 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
                 print("Launch", launch)
                 options[case] = []
                 df = pd.DataFrame(
-                    [[0, 0, 'launchlocation{}'.format(launch), 0, t_now, t_now+150]], columns=mainQ.columns)
+                    [[0, 0, 'launchlocation{}'.format(launch), 0, t_now, t_now+TOUR_DURATION_MIN]], columns=mainQ.columns)
                 edge = []
                 for r in launch_route[timewindow][launch]:
                     if (r == 'Port West') or (r == 'Port MSP'):
                         r_port = r
                     else:
                         # Removed bookings served
-                        if mainQ[mainQ.End_TW <= 540 + (cur_tour+1) * 150].isin([r]).any().any():
+                        if mainQ[mainQ.End_TW <= TOUR_START_MIN + (cur_tour+1) * TOUR_DURATION_MIN].isin([r]).any().any():
                             df = pd.concat([df, ogQ[(ogQ.Zone == r) & (
-                                ogQ.Start_TW >= 540+150*(timewindow)) & (ogQ.End_TW <= 540+150*(timewindow+1))]])
+                                ogQ.Start_TW >= TOUR_START_MIN+TOUR_DURATION_MIN*(timewindow)) & (ogQ.End_TW <= TOUR_START_MIN+TOUR_DURATION_MIN*(timewindow+1))]])
                             edge.append(r)
                         else:
                             print(r, "is served")
-                            pass
                         
                     
                 edge.append(r_port)
-                r_port_df = pd.DataFrame([['Returned', 0, r_port, 0, t_now, t_now+150]], columns=mainQ.columns)
+                r_port_df = pd.DataFrame([['Returned', 0, r_port, 0, t_now, t_now+TOUR_DURATION_MIN]], columns=mainQ.columns)
                 temp_df = df
                 df = pd.concat([df, r_port_df])
                 df = df.reset_index(drop=True)
@@ -358,9 +344,8 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
 
                 if objFn2 != None:
                     # Have to consider what happens if some zones have already been served
-                    r2t = route2Timetable(df2, 1, solutionSet, launchlocation)
-                    print("Timetable: ",r2t)
-                    options[case].append(r2t)
+                    timetable_rows = route2Timetable(df2, 1, solutionSet, launchlocation)
+                    options[case].append(timetable_rows)
 
                     # Calculate change in objFn by calculating objFn of original without new booking
                     _, _, _, objFn, _, _, _, _ = calculateRoute(
@@ -383,14 +368,14 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
             change = options[i][1]
             if change == None:
                 print('Case:', i, ', No feasible solution')
-            elif timetable[0][-1][1] > 540 + (cur_tour +1) * 150:
+            elif timetable[0][-1][1] > TOUR_START_MIN + (cur_tour+1) * TOUR_DURATION_MIN:
                 print('Case:', i, ', No feasible solution')
             else:
                 print('Case:', i, ', Change:', change, ', Launch', options[i][2]+1)
                 no_soln = False
                 if change < min_objFn:
                     min_objFn = change
-                    r2t = timetable
+                    timetable_rows = timetable
                     case_no = i
 
         if no_soln:
@@ -401,27 +386,15 @@ def addBookingFn(request_type,zone,passengers,timewindow,t_now,cur_tour):
         # Replace timetable for routes that have not left
         raw_Timetable = convert_to_list(pd.read_csv(os.path.join(
             dirName, 'outputs/logs/raw_Timetable_{}.csv'.format(timewindow)), encoding='latin1'), fleetsize)
-        # Create new column
-        while len(raw_Timetable[0].iloc[0]) < len(r2t[0]):
+        # Create new column if the new timetable is longer than the current one
+        while len(raw_Timetable[0].iloc[0]) < len(timetable_rows[0]):
             raw_Timetable[0]['{}'.format(len(raw_Timetable[0].iloc[0]))] = ''
-        
-        for j in range(len(raw_Timetable[0].loc[0])):
-            if j<len(r2t[0]):
-                raw_Timetable[0].iloc[options[case_no][2], j] = r2t[0][j]
-            else:
-                raw_Timetable[0].iloc[options[case_no][2], j] = ''
 
-        '''
-        # If it did not start from launchlocation
-        # Original route length + 1 (incorporate new booking) - length of new route; to take into account zones that have been served
-        served = len(launch_route[timewindow]
-                     [options[case_no][2]]) + 1 - len(r2t[0])
-        for j in range(served, len(raw_Timetable[0].loc[0])):
-            if j < len(r2t[0]):
-                raw_Timetable[0].iloc[options[case_no][2], j] = r2t[0][j]
+        for j in range(len(raw_Timetable[0].loc[0])):
+            if j < len(timetable_rows[0]):
+                raw_Timetable[0].iloc[options[case_no][2], j] = timetable_rows[0][j]
             else:
                 raw_Timetable[0].iloc[options[case_no][2], j] = ''
-        '''
 
         raw_Timetable[0].to_csv(os.path.join(
             dirName, 'outputs/logs/raw_Timetable_{}.csv'.format(timewindow)), encoding='latin1', index=False)
@@ -467,13 +440,13 @@ def capacity(timetable,launch_route):
     
     for tour in launch_route:
         for launch in launch_route[tour]:
-            cap = 14 # Max capacity is 14
+            cap = FERRY_CAPACITY
             linehaul = 0
             count = 0
             for zone in launch_route[tour][launch]:
                 if zone != "Port West" and zone != "Port MSP" and zone != "launchlocation{}".format(launch):
                     # Find demand and request type at zone
-                    b = ogQ2[(ogQ2.Zone == zone) & (ogQ2.Start_TW >= 540+150*tour) & (ogQ2.End_TW <= 540+150*(tour+1))]
+                    b = ogQ2[(ogQ2.Zone == zone) & (ogQ2.Start_TW >= TOUR_START_MIN+TOUR_DURATION_MIN*tour) & (ogQ2.End_TW <= TOUR_START_MIN+TOUR_DURATION_MIN*(tour+1))]
                     if len(b) > 1:
                         b = b.iloc[:1]
                         b_in = ogQ2[ogQ2.Order_ID == b.iloc[0,0]].index

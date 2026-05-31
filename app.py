@@ -1,3 +1,5 @@
+"""Flask web server. Entry point for the ferry scheduling system UI."""
+
 from flask import Flask, render_template, redirect, request
 import time
 
@@ -16,7 +18,7 @@ schedule(file, fleetsize, None)
 app = Flask(__name__)
 
 # Note this does not account for after 2359hr
-# Divide by 4 so 1 min in timer = 4s irl
+# Time is simulated at 4x speed: 1 real second = 4 simulated minutes, so a 150-min tour takes ~37.5 real seconds
 def t_now():
     return 540 + (int(time.time()) - time_start_epoch)/4
     
@@ -51,7 +53,7 @@ def booking():
         for i in range(len(mainQ)):
             try:
                 mainQ.iloc[i,0]=int(mainQ.iloc[i,0][11:13]) # Truncate orderId to last 2 digits
-            except: # Already truncated
+            except (ValueError, TypeError): # Already truncated
                 continue
         for j in range(len(mainQ.index)):
             mainQ.iloc[j,4] = time_convert(mainQ.iloc[j,4])
@@ -74,7 +76,7 @@ def delete():
 def add_ten():
     global time_start_epoch
     time_start_epoch -= 5*4 # same as t_now factor
-    return redirect ('/booking')
+    return redirect(request.referrer or '/')
 
 @app.route('/newbooking')
 def newbooking():

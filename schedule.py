@@ -1,3 +1,5 @@
+"""Batch scheduler. Runs the ILP solver for all daily tours and writes timetable CSVs to outputs/logs/."""
+
 import argparse
 import matplotlib
 matplotlib.use('SVG')
@@ -9,13 +11,7 @@ import time as timer
 
 from lpModel import calculateRoute
 from lpTools import drawSolution
-from utils import MapGraph, computeDistMatrix, computeDistMatrix2, separateTasks
-
-##############################################################################################
-#---------------------------------df format---------------------------------------------------
-# | Order_ID         |     Request_Type    |    Zone   | Demand |    Start_TW   |    End_TW  | 
-# | YYYY-MM-DD-ID    | 1-pickup 2-delivery | Zone Name | Amount | TourStart <=  x <= TourEnd |
-##############################################################################################
+from utils import MapGraph, computeDistMatrix, computeDistMatrix2, separateTasks, TOUR_START_MIN, TOUR_DURATION_MIN, FERRY_SPEED_KNOTS
 
 # Convert minutes to time
 def minutes2Time(minutes):
@@ -40,10 +36,10 @@ def printTable(table,f):
                     else:
                         line += minutes2Time(table[j][i][2])
                     line += ','
-                except IndexError or KeyError or TypeError:
+                except (IndexError, KeyError, TypeError):
                     line += ',,,'
             print(line, file = f)
-        except IndexError or KeyError or TypeError:
+        except (IndexError, KeyError, TypeError):
             pass
 
 # Organise routes in a timetable
@@ -116,14 +112,14 @@ def route2Timetable(df, fleetsize, solutionSet, launchlocation):
         for j in range(len(links[i])):
             if links[i][j] != 0:
                 temp_location.append(df['Zone'][links[i][j]])
-                travel_time = round(distMatrix[links[i][j]][links[i][j-1]]/0.463)
+                travel_time = round(distMatrix[links[i][j]][links[i][j-1]]/FERRY_SPEED_KNOTS)
                 temp_arrival.append(travel_time+last_time)
                 temp_departure.append(travel_time+df['Demand'][links[i][j]]+last_time)
                 last_time += travel_time+df['Demand'][links[i][j]]
             # For case where timetable only has launch location and port, there would only be one link ie launch-port
             if (len(links[i]) == 1) & (links[i][j] != 0):
                 temp_location.append(df['Zone'][links[i][j]])
-                travel_time = round(distMatrix[links[i][j]][2]/0.463)
+                travel_time = round(distMatrix[links[i][j]][2]/FERRY_SPEED_KNOTS)
                 temp_arrival.append(travel_time+last_time)
                 temp_departure.append(
                     travel_time+df['Demand'][links[i][j]]+last_time)
@@ -139,7 +135,7 @@ def route2Timetable(df, fleetsize, solutionSet, launchlocation):
             temp_location.append(launchlocation[0][i])
         else:
             temp_departure = temp_departure[:-1]
-        travel_time = round(distMatrix[links[i][j]][links[i][j-1]]/0.463)
+        travel_time = round(distMatrix[links[i][j]][links[i][j-1]]/FERRY_SPEED_KNOTS)
         temp_arrival.append(travel_time+last_time)
         last_time += travel_time+df['Demand'][links[i][j]]
         temp_departure.append('NA') # Arrival Only (Last Node)
@@ -158,7 +154,7 @@ def route2Timetable(df, fleetsize, solutionSet, launchlocation):
             # Check if it is only port and port, which would show [NA,time]
             if len(arrival_time[i]) == 2:
                 continue
-            if arrival_time[i][-2] > 540 + 150*(launchlocation[3]+1):
+            if arrival_time[i][-2] > TOUR_START_MIN + TOUR_DURATION_MIN*(launchlocation[3]+1):
                 print("Arrival for Launch",i, "is ", arrival_time[i][-1], ", which is passed time window")
             else:
                 tw_fail = False
@@ -235,7 +231,7 @@ def schedule(file,fleet,tour_ip):
     order_df['Port']=port
 
     # Split the orders according to tours, also ignores orders with unfeasible time windows
-    tours = [(540,690), (690,840), (840,990), (990,1140)] # 0900-1130, 1130-1400, 1400-1630, 1630-1900
+    tours = [(TOUR_START_MIN + i*TOUR_DURATION_MIN, TOUR_START_MIN + (i+1)*TOUR_DURATION_MIN) for i in range(4)]  # 0900-1130, 1130-1400, 1400-1630, 1630-1900
     df_tours = []
     i=1
     for tour in tours:
@@ -255,7 +251,7 @@ def schedule(file,fleet,tour_ip):
         if tour_ip != None:
             # Modify which tour the program is processing, only for optimisation of next time window booking / cancellation
             for j in range(len(df_tours)):
-                if df_tours[j][0][0] == 540 + 150*tour_ip:
+                if df_tours[j][0][0] == TOUR_START_MIN + TOUR_DURATION_MIN*tour_ip:
                     i=j
         df_MSP, fleetsize_MSP, df_West, fleetsize_West = separateTasks(df_tours[i], fleet)
         
@@ -265,18 +261,14 @@ def schedule(file,fleet,tour_ip):
         print('Tour {}'.format(i+1))
 
         # Perform LP
-        _, solutionSet_West, _, cost1, _, _, _,_ = calculateRoute(len(df_West)-1, fleetsize_West, df_West, None, False) 
-        _, solutionSet_MSP, _, cost2, _, _, _, _= calculateRoute(len(df_MSP)-1, fleetsize_MSP, df_MSP, None, False)     
+        _, solutionSet_West, _, cost1, _, _, _,_ = calculateRoute(len(df_West)-1, fleetsize_West, df_West, None, False, tag='Tour{}-West'.format(i+1))
+        _, solutionSet_MSP, _, cost2, _, _, _, _= calculateRoute(len(df_MSP)-1, fleetsize_MSP, df_MSP, None, False, tag='Tour{}-MSP'.format(i+1))
 
         # Draw and visualise solutions
         drawSolution(solutionSet_West, df_West, ax)
         drawSolution(solutionSet_MSP, df_MSP, ax)
         print('Drawing solutions')
-        # print(df_West)
-        # plt.show() 
 
-        # Save visualisations in a png file
-        # outputPlot = os.path.join(outputsPlotsDir,file + '_' + 'Tour' + str(i+1) + '_schedule.png')
         outputPlot = os.path.join(dirName,'static/img/order_Tour' + str(i+1) + '_schedule.png')
         fig.savefig(outputPlot)
         print('Saved visualisation map as {}'.format(outputPlot))
@@ -335,10 +327,6 @@ if __name__ == '__main__':
         pass
     finally:
         print('\ndone.')
-
-
-
-
 
 
 
