@@ -10,6 +10,10 @@ The objective of this repository is to develop a robust scheduling system that c
 All the above methods were implemented using Python 3.10.
 The algorithms were run and tested on a MacBook Pro 13-inch 2018 model with a 2.3 GHz Quad-Core Intel Core i5 and 16 GB RAM.
 
+> **Solver changes & handoff notes:** for the operationally significant changes to
+> the optimisation engine — the seven identified improvements (four implemented,
+> three pending) and the behavioural bug fixes — see [IMPROVEMENTS.md](IMPROVEMENTS.md).
+
 ## Directory
 ```bash
 ├── datasets # All datasets used. Only *order.csv* is used in this project. *ogQ.csv* and *ogQ2.csv* would be created in this folder.
