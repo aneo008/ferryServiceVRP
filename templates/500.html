@@ -1,8 +1,16 @@
 {% extends 'base.html' %}
 
-{% block head %}Internal Server Error{% endblock %}
-    {% block body %}
-        <h1>Internal Server Error</h1>
-        <p>Oops... we seem to have made a mistake, sorry!</p>
-        <p><a href="{{ url_for('index') }}">Back to home</a></p>
+{% block head %}
+<title>500 — Server Error</title>
+{% endblock %}
+
+{% block body %}
+<div class="error-page">
+    <div class="error-code">500</div>
+    <h2 class="mt-2">Internal Server Error</h2>
+    <p class="text-muted">Something went wrong on our end. Please try restarting the scheduler.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary mt-2">
+        <i class="bi bi-house me-2"></i>Back to Dashboard
+    </a>
+</div>
 {% endblock %}

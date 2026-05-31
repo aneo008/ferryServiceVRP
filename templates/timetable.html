@@ -1,46 +1,85 @@
 {% extends 'base.html' %}
 
 {% block head %}
-<title>Ferry Timetable</title>
+<title>Timetable — Ferry Scheduler</title>
 {% endblock %}
 
 {% block body %}
-<h1 style="text-align: center">Ferry Timetable</h1>
-
-<div class="continer">
-	<div class="row">
-		{% for tour in launch_route %}	
-			<div class="col">
-				<h2 style="text-align: center">Tour {{tour+1}}</h2>
-				{% for launch in launch_route[tour] %}
-					{% if (launch_route[tour][launch]|length == 2) and (timetable[tour].iloc[launch,0][0]!="Launch") %}
-						<h3> Launch {{launch+1}} </h3> <br>
-						Not deployed <br><br>
-					{% else %}
-						<h3> Launch {{launch+1}} </h3> <br>
-						Route is {{launch_route[tour][launch]}}<br>
-						<table class="table">
-							<tr>
-								<th>Zone</th>
-								<th>ETA</th>
-								<th>ETD</th>
-								<th>Capacity</th>
-							</tr>
-						{% for zone in range(launch_route[tour][launch]|length) %}
-							<tr>
-								
-								<td>{{timetable[tour].iloc[launch,zone][0]}}</td>
-								<td>{{timetable[tour].iloc[launch,zone][1]}}</td>
-								<td>{{timetable[tour].iloc[launch,zone][2]}}</td>
-								<td>{{timetable[tour].iloc[launch,zone][3]}}</td>
-							</tr>
-						{% endfor %}
-						</table>
-					{% endif %}
-				{% endfor %}
-			</div>
-		{% endfor %}
-	</div>
+<div class="page-header">
+    <i class="bi bi-calendar3"></i>
+    <h1>Ferry Timetable</h1>
 </div>
 
+<!-- Tour tabs -->
+<ul class="nav nav-tabs" id="tourTabs" role="tablist">
+    {% for tour in launch_route %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link {% if loop.first %}active{% endif %}"
+            id="tour{{ tour+1 }}-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#tour{{ tour+1 }}"
+            type="button" role="tab">
+            <i class="bi bi-flag me-1"></i>Tour {{ tour+1 }}
+        </button>
+    </li>
+    {% endfor %}
+</ul>
+
+<div class="tab-content pt-3">
+    {% for tour in launch_route %}
+    <div class="tab-pane fade {% if loop.first %}show active{% endif %}"
+        id="tour{{ tour+1 }}" role="tabpanel">
+        <div class="row g-3">
+            {% for launch in launch_route[tour] %}
+            <div class="col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-tsunami me-2"></i>Ferry {{ launch+1 }}</span>
+                        {% if (launch_route[tour][launch]|length == 2) and (timetable[tour].iloc[launch,0][0] != "Launch") %}
+                            <span class="badge-status">Not Deployed</span>
+                        {% else %}
+                            <span class="badge-departing">Active</span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body p-0">
+                        {% if (launch_route[tour][launch]|length == 2) and (timetable[tour].iloc[launch,0][0] != "Launch") %}
+                            <p class="text-muted p-3 mb-0" style="font-size:.875rem;">
+                                <i class="bi bi-dash-circle me-1"></i>Not deployed for this tour.
+                            </p>
+                        {% else %}
+                            <div class="px-3 pt-2 pb-1">
+                                <span class="text-muted" style="font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.4px;">Route</span>
+                                <p style="font-size:.875rem; margin:.2rem 0 .75rem;">{{ launch_route[tour][launch] | join(' → ') }}</p>
+                            </div>
+                            <table class="table table-hover mb-0" style="font-size:.825rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Zone</th>
+                                        <th>ETA</th>
+                                        <th>ETD</th>
+                                        <th>Capacity</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for zone in range(launch_route[tour][launch]|length) %}
+                                    <tr>
+                                        <td><strong>{{ timetable[tour].iloc[launch,zone][0] }}</strong></td>
+                                        <td>{{ timetable[tour].iloc[launch,zone][1] }}</td>
+                                        <td>{{ timetable[tour].iloc[launch,zone][2] }}</td>
+                                        <td>
+                                            <span class="badge-status">{{ timetable[tour].iloc[launch,zone][3] }}</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
 {% endblock %}

@@ -1,44 +1,77 @@
 {% extends 'base.html' %}
 
 {% block head %}
-<title>Home</title>
+<title>Home — Ferry Scheduler</title>
 {% endblock %}
 
 {% block body %}
-<div class="container text-center">
-    <h1 style="text-align: center">Ferry Scheduler Home</h1>
-    <br>
-    <div class="row">
-        Welcome to our Ferry Scheduler booking system! Here you can check the timetable for your ferry and it's route.
-        You can also manage your bookings under the Bookings tab. <br> We look forward to serving you! Wishing you fair winds and following seas.
+<div class="page-header">
+    <i class="bi bi-speedometer2"></i>
+    <h1>Operations Dashboard</h1>
+</div>
+
+<p class="text-muted mb-4">Welcome to the Ferry Scheduler operations console. Monitor fleet status, check timetables, and manage passenger bookings from this dashboard.</p>
+
+<!-- Fleet status cards -->
+<div class="row g-3 mb-4">
+    {% for launch in launch_route %}
+    <div class="col-sm-6 col-lg-4 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label"><i class="bi bi-tsunami me-1"></i>Ferry {{ launch + 1 }}</div>
+            {% if launch_route[launch]|length == 2 %}
+                <div class="stat-value" style="font-size:1.1rem; color: var(--muted);">Not Deployed</div>
+                <div class="stat-sub">Standing by</div>
+            {% else %}
+                <div class="stat-value" style="font-size:1.1rem;">{{ timetable.iloc[launch,0][0] }}</div>
+                <div class="stat-sub">
+                    <span class="badge-departing"><i class="bi bi-arrow-right-circle me-1"></i>Departing</span>
+                </div>
+            {% endif %}
+        </div>
     </div>
-    <br>
-    <div class="row">
-        <h2>Departure Information</h2>
-        <table class="table">
-            <tr>
-                <th>Ferry No.</th>
-                <th>Pier</th>
-                <th>Status</th>
-            </tr>
-            {% for launch in launch_route %}
+    {% endfor %}
+</div>
+
+<!-- Departure table -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-table me-2"></i>Departure Information
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead>
                 <tr>
-                    <td>{{launch+1}}</td>
+                    <th>Ferry No.</th>
+                    <th>Current Pier</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for launch in launch_route %}
+                <tr>
+                    <td><strong>Ferry {{ launch + 1 }}</strong></td>
                     {% if launch_route[launch]|length == 2 %}
-                        <td>N.A.</td>
-                        <td>N.A.</td>
+                        <td><span class="text-muted">—</span></td>
+                        <td><span class="badge-status">Standby</span></td>
                     {% else %}
-                        <td>{{timetable.iloc[launch,0][0]}}</td>
-                        <td>Departing</td>
+                        <td>{{ timetable.iloc[launch,0][0] }}</td>
+                        <td><span class="badge-departing"><i class="bi bi-arrow-right-circle me-1"></i>Departing</span></td>
                     {% endif %}
                 </tr>
-            {% endfor %}
+                {% endfor %}
+            </tbody>
         </table>
-    </div>
-    <br>
-    <div class="row">
-        <img class="img-fluid" src="static/img/ferrylogo.png">
     </div>
 </div>
 
+<!-- Logo / info banner -->
+<div class="card">
+    <div class="card-body text-center py-4">
+        <img class="img-fluid" src="static/img/ferrylogo.png" style="max-height: 160px; opacity: .85;">
+        <p class="text-muted mt-3 mb-0" style="font-size:.875rem;">
+            <i class="bi bi-info-circle me-1"></i>
+            Simulated time runs at 4× speed. Tours operate 09:00–11:30, 11:30–14:00, 14:00–16:30, and 16:30–19:00.
+        </p>
+    </div>
+</div>
 {% endblock %}

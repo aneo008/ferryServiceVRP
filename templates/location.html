@@ -1,47 +1,64 @@
 {% extends 'base.html' %}
 
 {% block head %}
-<title>Ferry Location</title>
+<title>Location — Ferry Scheduler</title>
 {% endblock %}
 
 {% block body %}
-<div class="content">
-    <h1 style="text-align: center">Ferry Location</h1>
-    <div id = "launch">
-        {{ launch_location }} <br/>
-        {{ launch_etd }} <br/>
-    </div>
+<div class="page-header">
+    <i class="bi bi-map"></i>
+    <h1>Ferry Location</h1>
 </div>
 
-<div id="map" class="container text-center">
-    <h2>Ferry Routes</h2>
-    Launch 1: Blue<br>
-    Launch 2: Cyan<br>
-    Launch 3: Black<br>
-    Launch 4: Magenta<br>
-    Launch 5: Red<br>
-    <div class="row">
-        <div class="col">
-            Tour 1
-            <img id="t1" src="static/img/order_Tour1_schedule.png" class="img-fluid">
+<!-- Live position info (rendered by launchlocation.js) -->
+<div id="launch" class="card mb-4" style="display:none !important;">
+    {{ launch_location }}<br>
+    {{ launch_etd }}
+</div>
+
+<!-- Route maps -->
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-geo-alt me-2"></i>Route Maps</span>
+        <div class="launch-legend mb-0">
+            <div class="launch-legend-item">
+                <div class="swatch" style="background:#2563eb;"></div>Ferry 1
+            </div>
+            <div class="launch-legend-item">
+                <div class="swatch" style="background:#06b6d4;"></div>Ferry 2
+            </div>
+            <div class="launch-legend-item">
+                <div class="swatch" style="background:#1a2332;"></div>Ferry 3
+            </div>
+            <div class="launch-legend-item">
+                <div class="swatch" style="background:#a21caf;"></div>Ferry 4
+            </div>
+            <div class="launch-legend-item">
+                <div class="swatch" style="background:#ef4444;"></div>Ferry 5
+            </div>
         </div>
-        <div class="col">
-            Tour 2
-            <img src="static/img/order_Tour2_schedule.png" class="img-fluid">
-        </div> 
     </div>
-    <div class="row">
-        <div class="col">
-            Tour 3
-            <img src="static/img/order_Tour3_schedule.png" class="img-fluid">
-        </div>
-        <div class="col">
-            Tour 4
-            <img src="static/img/order_Tour4_schedule.png" class="img-fluid">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <p class="text-muted mb-2" style="font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px;">Tour 1 &mdash; 09:00–11:30</p>
+                <img id="t1" src="static/img/order_Tour1_schedule.png" class="img-fluid rounded" style="border:1px solid var(--border);">
+            </div>
+            <div class="col-md-6">
+                <p class="text-muted mb-2" style="font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px;">Tour 2 &mdash; 11:30–14:00</p>
+                <img src="static/img/order_Tour2_schedule.png" class="img-fluid rounded" style="border:1px solid var(--border);">
+            </div>
+            <div class="col-md-6">
+                <p class="text-muted mb-2" style="font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px;">Tour 3 &mdash; 14:00–16:30</p>
+                <img src="static/img/order_Tour3_schedule.png" class="img-fluid rounded" style="border:1px solid var(--border);">
+            </div>
+            <div class="col-md-6">
+                <p class="text-muted mb-2" style="font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px;">Tour 4 &mdash; 16:30–19:00</p>
+                <img src="static/img/order_Tour4_schedule.png" class="img-fluid rounded" style="border:1px solid var(--border);">
+            </div>
         </div>
     </div>
 </div>
 
 <script type="text/javascript" src="static/js/launchlocation.js"></script>
-
 {% endblock %}

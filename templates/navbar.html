@@ -1,43 +1,60 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<nav class="navbar navbar-expand-lg navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="{{ url_for('index') }}">Ferry Scheduler</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+            <img src="static/img/ferrylogo.png" alt="">
+            Ferry Scheduler
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"
+            aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <div class="collapse navbar-collapse" id="navbarMain">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link active" aria-current="page" href="{{ url_for('index') }}">Home</a>
+                    <a class="nav-link active" aria-current="page" href="{{ url_for('index') }}">
+                        <i class="bi bi-house me-1"></i>Home
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('timetable') }}">Timetable</a>
+                    <a class="nav-link" href="{{ url_for('timetable') }}">
+                        <i class="bi bi-calendar3 me-1"></i>Timetable
+                    </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('location') }}">Location</a>
+                    <a class="nav-link" href="{{ url_for('location') }}">
+                        <i class="bi bi-map me-1"></i>Location
+                    </a>
                 </li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                         aria-expanded="false">
-                        Bookings
+                        <i class="bi bi-journal-text me-1"></i>Bookings
                     </a>
                     <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{{ url_for('booking') }}">Current</a></li>
-                        <li><a class="dropdown-item" href="{{ url_for('newbooking') }}">Make New</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('booking') }}">
+                            <i class="bi bi-list-ul me-2 text-muted"></i>Current Bookings
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('newbooking') }}">
+                            <i class="bi bi-plus-circle me-2 text-muted"></i>Make New Booking
+                        </a></li>
                     </ul>
                 </li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                         aria-expanded="false">
-                        Other
+                        <i class="bi bi-three-dots me-1"></i>More
                     </a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="#">Login</a></li>
-                        <li><a class="dropdown-item" href="#">Support</a></li>
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li><a class="dropdown-item" href="https://github.com/aneo008/ferryServiceVRP">Download this code</a></li>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">
+                            <i class="bi bi-person me-2 text-muted"></i>Login
+                        </a></li>
+                        <li><a class="dropdown-item" href="#">
+                            <i class="bi bi-headset me-2 text-muted"></i>Support
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="https://github.com/aneo008/ferryServiceVRP">
+                            <i class="bi bi-github me-2 text-muted"></i>Source Code
+                        </a></li>
                     </ul>
                 </li>
             </ul>

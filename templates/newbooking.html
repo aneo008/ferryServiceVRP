@@ -1,76 +1,89 @@
 {% extends 'base.html' %}
 
 {% block head %}
-<title>New Booking</title>
+<title>New Booking — Ferry Scheduler</title>
 {% endblock %}
 
 {% block body %}
 <div id="cover-spin"></div>
-<h1>Make a New Booking</h1><br>
-<form action="{{ url_for('addbooking') }}" method="POST" class="row g-3 needs-validation" novalidate>
-    <div class="col-md-4">
-        <label for="validationCustom01" class="form-label">Select Request Type</label>
-        <select name="request" id="validationCustom01" class="form-select form-select-sm" required>
-            <option selected disabled value="">Request Type</option>
-            <option value="1">Backhaul</option>
-            <option value="2">Linehaul</option>
-        </select>
-        <div class="invalid-feedback">
-            Please select a request type.
+
+<div class="page-header">
+    <i class="bi bi-plus-circle"></i>
+    <h1>New Booking</h1>
+</div>
+
+<p class="text-muted mb-4">Fill in the details below to request a ferry booking. Only future time windows are available for selection.</p>
+
+<div class="form-card" style="max-width: 640px;">
+    <form action="{{ url_for('addbooking') }}" method="POST" class="needs-validation" novalidate>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label for="reqType" class="form-label">Request Type</label>
+                <select name="request" id="reqType" class="form-select" required>
+                    <option selected disabled value="">Select type…</option>
+                    <option value="1">Backhaul (pickup)</option>
+                    <option value="2">Linehaul (delivery)</option>
+                </select>
+                <div class="invalid-feedback">Please select a request type.</div>
+            </div>
+
+            <div class="col-sm-6">
+                <label for="zone" class="form-label">Zone</label>
+                <select name="zone" id="zone" class="form-select" required>
+                    <option selected disabled value="">Select zone…</option>
+                    {% for z in Locations %}
+                        {% if z != "Port MSP" and z != "Port West"
+                           and z != "launchlocation0" and z != "launchlocation1"
+                           and z != "launchlocation2" and z != "launchlocation3"
+                           and z != "launchlocation4" %}
+                            <option value="{{ z }}">{{ z }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please select a zone.</div>
+            </div>
+
+            <div class="col-sm-6">
+                <label for="passengers" class="form-label">Passengers</label>
+                <select name="passengers" id="passengers" class="form-select" required>
+                    <option selected disabled value="">Number of passengers…</option>
+                    {% for i in range(14) %}
+                        <option value="{{ i+1 }}">{{ i+1 }}</option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please indicate number of passengers.</div>
+            </div>
+
+            <div class="col-sm-6">
+                <label for="timewindow" class="form-label">Time Window</label>
+                <select name="timewindow" id="timewindow" class="form-select" required>
+                    <option selected disabled value="">Select time window…</option>
+                    <option value="0">09:00 – 11:30</option>
+                    <option value="1">11:30 – 14:00</option>
+                    <option value="2">14:00 – 16:30</option>
+                    <option value="3">16:30 – 19:00</option>
+                </select>
+                <div class="invalid-feedback">Please select a time window.</div>
+            </div>
+
+            <div class="col-12 pt-2">
+                <button id="submit" type="submit" class="btn btn-primary px-4"
+                    onclick="$('#cover-spin').show(0)">
+                    <i class="bi bi-send me-2"></i>Submit Booking
+                </button>
+                <a href="{{ url_for('booking') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+            </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <label for="validationCustom02" class="form-label">Select Zone</label>
-        <select name="zone" id="validationCustom02" class="form-select form-select-sm" required>
-            <option selected disabled value="">Zone</option>
-            {% for z in Locations %}
-                {% if z!="Port MSP" and z!="Port West" and z!="launchlocation0" and z!="launchlocation1" and z!="launchlocation2" and z!="launchlocation3" and z!="launchlocation4" %}
-                    <option value={{z}}>{{z}}</option>
-                {% endif %}
-            {% endfor %}
-        </select>
-        <div class="invalid-feedback">
-            Please select a zone.
-        </div>
-    </div>
-    <div class="col-md-4">
-        <label for="validationCustom03" class="form-label">Select number of passengers</label>
-        <select name="passengers" id="validationCustom03" class="form-select form-select-sm" required>
-            <option selected disabled value="">Passengers</option>
-            {% for i in range(14) %}
-                <option value={{i+1}}>{{i+1}}</option>
-            {% endfor %}
-        </select>
-        <div class="invalid-feedback">
-            Please indicate number of passengers.
-        </div>
-    </div>
-    <div class="col-md-4">
-        <label for="validationCustom04" class="form-label">Select Time Window</label>
-        <select name="timewindow" id="validationCustom04" class="form-select form-select-sm" required>
-            <option selected disabled value="">Time Window</option>
-            <option value=0>09:00 - 11:30</option>
-            <option value=1>11:30 - 14:00</option>
-            <option value=2>14:00 - 16:30</option>
-            <option value=3>16:30 - 19:00</option>
-        </select>
-        <div class="invalid-feedback">
-            Please select time window for request
-        </div>
-    </div>
-    <div class="col-12">
-        <button id="submit" type="submit" class="btn btn-primary" onclick="$('#cover-spin').show(0)">Submit</button>
-    </div>
-</form>
+    </form>
+</div>
+
 <script type="text/javascript" src="static/js/bsvalidation.js"></script>
 <script type="text/javascript">
-    // Disable time window script
-    var cur_tour = "{{cur_tour}}";
-    document.querySelectorAll("#validationCustom04 option").forEach(opt => {
-        if (opt.value < cur_tour) {
+    var cur_tour = "{{ cur_tour }}";
+    document.querySelectorAll("#timewindow option").forEach(opt => {
+        if (opt.value !== "" && opt.value < cur_tour) {
             opt.disabled = true;
         }
     });
 </script>
-
 {% endblock %}

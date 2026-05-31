@@ -1,61 +1,448 @@
+/* ── Design tokens ─────────────────────────────────────────────────────── */
+:root {
+    --navy:        #0a2342;
+    --navy-mid:    #0f3460;
+    --teal:        #1a7fa8;
+    --teal-light:  #4db8d8;
+    --bg:          #f0f4f8;
+    --surface:     #ffffff;
+    --border:      #d1dce8;
+    --text:        #1a2332;
+    --muted:       #64748b;
+    --success:     #10b981;
+    --warning:     #f59e0b;
+    --danger:      #ef4444;
+    --radius:      8px;
+    --shadow:      0 2px 8px rgba(10,35,66,.10);
+    --shadow-md:   0 4px 16px rgba(10,35,66,.14);
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: .9375rem;
+}
+
+h1, h2, h3 {
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: .75rem;
+}
+
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+
+/* ── Navbar ────────────────────────────────────────────────────────────── */
+.navbar {
+    background: var(--navy) !important;
+    border-bottom: 3px solid var(--teal);
+    padding: .6rem 1.5rem;
+    box-shadow: var(--shadow-md);
+}
+
+.navbar-brand {
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: .3px;
+    color: #fff !important;
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+
+.navbar-brand img {
+    height: 30px;
+    width: 30px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+}
+
+.nav-link {
+    color: rgba(255,255,255,.80) !important;
+    font-size: .875rem;
+    font-weight: 500;
+    padding: .35rem .75rem !important;
+    border-radius: 5px;
+    transition: background .15s, color .15s;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: #fff !important;
+    background: rgba(255,255,255,.12);
+}
+
+.dropdown-menu {
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    border-radius: var(--radius);
+    padding: .4rem;
+}
+
+.dropdown-item {
+    border-radius: 5px;
+    font-size: .875rem;
+    padding: .45rem .75rem;
+    color: var(--text);
+}
+
+.dropdown-item:hover {
+    background: var(--bg);
+    color: var(--navy);
+}
+
+/* ── Top bar (restart + clock) ─────────────────────────────────────────── */
+#topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .6rem 0 .4rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+#topbar-clock {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--navy-mid);
+}
+
+#topbar-clock i {
+    color: var(--teal);
+}
+
+/* ── Cards ─────────────────────────────────────────────────────────────── */
+.card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    background: var(--surface);
+}
+
+.card-header {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 700;
+    font-size: .875rem;
+    letter-spacing: .3px;
+    border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+    padding: .7rem 1rem;
+}
+
+.card-body {
+    padding: 1.1rem;
+}
+
+/* Stat cards on home page */
+.stat-card {
+    border-left: 4px solid var(--teal);
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    height: 100%;
+}
+
+.stat-card .stat-label {
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--muted);
+    margin-bottom: .2rem;
+}
+
+.stat-card .stat-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1;
+}
+
+.stat-card .stat-sub {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-top: .2rem;
+}
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+.table {
+    font-size: .875rem;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 600;
+    font-size: .78rem;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    border: none;
+    padding: .65rem 1rem;
+    white-space: nowrap;
+}
+
+.table tbody tr {
+    transition: background .1s;
+}
+
+.table tbody tr:hover {
+    background: rgba(26,127,168,.06);
+}
+
+.table td {
+    padding: .65rem 1rem;
+    vertical-align: middle;
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.table-wrapper {
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+}
+
+/* ── Badges ────────────────────────────────────────────────────────────── */
+.badge-backhaul {
+    background: rgba(16,185,129,.12);
+    color: #047857;
+    font-size: .72rem;
+    font-weight: 700;
+    padding: .25em .6em;
+    border-radius: 20px;
+    letter-spacing: .3px;
+}
+
+.badge-linehaul {
+    background: rgba(26,127,168,.12);
+    color: var(--teal);
+    font-size: .72rem;
+    font-weight: 700;
+    padding: .25em .6em;
+    border-radius: 20px;
+    letter-spacing: .3px;
+}
+
+.badge-status {
+    background: rgba(245,158,11,.12);
+    color: #b45309;
+    font-size: .72rem;
+    font-weight: 700;
+    padding: .25em .6em;
+    border-radius: 20px;
+}
+
+.badge-departing {
+    background: rgba(16,185,129,.12);
+    color: #047857;
+    font-size: .72rem;
+    font-weight: 700;
+    padding: .25em .6em;
+    border-radius: 20px;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+.btn-primary {
+    background: var(--teal);
+    border-color: var(--teal);
+    font-weight: 600;
+    font-size: .875rem;
+    border-radius: 6px;
+    padding: .45rem 1.1rem;
+}
+
+.btn-primary:hover {
+    background: var(--navy-mid);
+    border-color: var(--navy-mid);
+}
+
+.btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    font-weight: 600;
+    font-size: .8rem;
+    padding: .3rem .85rem;
+    border-radius: 5px;
+}
+
+.btn-warning {
+    background: var(--warning);
+    border-color: var(--warning);
+    color: #fff;
+    font-weight: 600;
+    font-size: .875rem;
+    border-radius: 6px;
+    padding: .4rem 1rem;
+}
+
+.btn-warning:hover {
+    background: #d97706;
+    border-color: #d97706;
+    color: #fff;
+}
+
+.btn-outline-secondary {
+    font-size: .8rem;
+    padding: .3rem .85rem;
+    border-radius: 5px;
+}
+
+/* ── Forms ─────────────────────────────────────────────────────────────── */
+.form-label {
+    font-weight: 600;
+    font-size: .825rem;
+    color: var(--navy);
+    margin-bottom: .3rem;
+}
+
+.form-select,
+.form-control {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: .875rem;
+    color: var(--text);
+    padding: .5rem .85rem;
+}
+
+.form-select:focus,
+.form-control:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(26,127,168,.15);
+}
+
+.form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.75rem;
+}
+
+/* ── Page header ───────────────────────────────────────────────────────── */
+.page-header {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-header i {
+    font-size: 1.4rem;
+    color: var(--teal);
+}
+
+/* ── Tour tabs (timetable) ─────────────────────────────────────────────── */
+.nav-tabs {
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 1.25rem;
+}
+
+.nav-tabs .nav-link {
+    color: var(--muted) !important;
+    font-weight: 600;
+    font-size: .875rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: .55rem 1.1rem !important;
+    background: transparent !important;
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--navy) !important;
+    background: transparent !important;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--teal) !important;
+    border-bottom-color: var(--teal);
+    background: transparent !important;
+}
+
+/* ── Location color legend swatches ────────────────────────────────────── */
+.launch-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+    margin-bottom: 1rem;
+}
+
+.launch-legend-item {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .825rem;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+/* ── Loading overlay ───────────────────────────────────────────────────── */
 div#loading {
     position: fixed;
     top: 50%;
     left: 50%;
-    /* bring your own prefixes */
     transform: translate(-50%, -50%);
     width: 800px;
     height: 300px;
     display: none;
-    background: url(/static/img/loadingimage.gif) no-repeat;
+    background: url(/static/img/loadingimage.gif) no-repeat center center;
     cursor: wait;
+    z-index: 9999;
 }
 
 #cover-spin {
     position: fixed;
     width: 100%;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    background-color: rgba(255, 255, 255, 0.7);
+    left: 0; right: 0; top: 0; bottom: 0;
+    background: rgba(240,244,248,.75);
     z-index: 9999;
     display: none;
-}
-
-@-webkit-keyframes spin {
-    from {
-        -webkit-transform: rotate(0deg);
-    }
-
-    to {
-        -webkit-transform: rotate(360deg);
-    }
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
+    backdrop-filter: blur(2px);
 }
 
 #cover-spin::after {
     content: '';
     display: block;
     position: absolute;
-    left: 48%;
-    top: 40%;
+    left: calc(50% - 20px);
+    top: calc(50% - 20px);
     width: 40px;
     height: 40px;
-    border-style: solid;
-    border-color: black;
-    border-top-color: transparent;
-    border-width: 4px;
+    border: 4px solid var(--border);
+    border-top-color: var(--teal);
     border-radius: 50%;
-    -webkit-animation: spin .8s linear infinite;
-    animation: spin .8s linear infinite;
+    animation: spin .75s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ── Error pages ───────────────────────────────────────────────────────── */
+.error-page {
+    text-align: center;
+    padding: 5rem 1rem;
+}
+
+.error-page .error-code {
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--teal);
+    line-height: 1;
 }
